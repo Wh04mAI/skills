@@ -47,17 +47,13 @@ The example adds the lens to both thorough and quick reviews. Builds review at `
 
 ## Which model reviews what
 
-The shipped mapping is `scripts/reviewer-mapping.toml`: glob patterns to a reviewer, first match per file. It is tuned for a Go control-plane repository; treat it as a worked example.
+The shipped mapping is `scripts/reviewer-mapping.toml`: path globs to a reviewer, first match per file. `**/` stands for zero or more directories, so `**/*.md` also matches a Markdown file at the repository root. The shipped file is a generic default; a project with its own directory layout writes its own.
 
 | Change domain | Primary reviewer | Why |
 |---|---|---|
-| Systems, syscall, FFI, data-plane code | codex | Linux internals, fd and socket lifecycle |
-| Multi-module state machines, sagas, workflows | claude | Multi-state reasoning across modules |
-| Migrations, schema, query layers | codex, then claude | Column and key precision first; contract alignment second |
-| API boundary (handlers, responses, contracts) | claude | Contract and route consistency |
-| Lint and codegen tooling | codex | Tight, AST-level code |
+| Migrations and SQL | codex, then claude | Column and key precision first; contract alignment second |
 | Docs, ADRs, specs | claude | Long-form prose and spec-versus-implementation checks |
-| CI workflows, Dockerfiles, shell, deploy | claude, then codex | Sequencing and failure modes first; shell and YAML precision second |
+| CI workflows, Dockerfiles, shell | claude, then codex | Sequencing and failure modes first; shell and YAML precision second |
 | Tests | codex | Test logic is tight code |
 | Everything else | codex | General code |
 

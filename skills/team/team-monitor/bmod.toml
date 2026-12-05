@@ -5,6 +5,6 @@ scripts = ["scripts/monitor.sh"]
 
 [skill.help]
 phase = "anytime"
-when = "Several agents' PRs need watching for questions and approvals"
+when = "Several agents' PRs need watching for questions and finished work"
 not_when = "Picking or dispatching work (bmad-agent-po, bmad-agent-dev)"
-writes = "RESPONSE and APPROVAL comments on PRs"
+writes = "RESPONSE comments on PRs"

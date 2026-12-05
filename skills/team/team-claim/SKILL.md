@@ -35,7 +35,7 @@ Where BMad already has a way to record a start, this skill uses it and adds noth
 1. **Acquire the lock before you work.** Run `claim.sh` before reading or editing code. Never mutate issue assignees or labels before the branch push succeeds.
 2. **Rebase to sync, squash to land.** Make small incremental commits on the claim branch while working. To catch up with `<base>`, run `git rebase origin/<base>` and push with `git push --force-with-lease` (never bare `git push -f`, and never force-push someone else's branch). [[team-merge]] squash-merges the PR into `<base>` so the integration branch stays linear with one commit per PR.
 3. **One agent, one worktree.** Never two writers in one checkout. BMad's builds need a clean working tree and commit to it.
-4. **Agent ID is three segments**, `<github-login>-<tool>-<seq>`, defined in [the marker protocol](../bmod-team/help/marker-protocol.md). Derive the login from `gh api user --jq .login`; never invent an ID.
+4. **Agent ID is two segments**, `<github-login>-<tool>`, defined in [the marker protocol](../bmod-team/help/marker-protocol.md). Derive the login from `gh api user --jq .login`; never invent an ID.
 5. **`<base>` is the repo's integration branch**, the `modules.team.base_branch` setting. `claim.sh` reads it via `resolve_config.py` and falls back to the repo's default branch.
 
 ## Optional repository setting

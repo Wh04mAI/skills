@@ -28,7 +28,7 @@ This table is the one place the split is written down. The skills link here inst
 | Concern | BMad v7 owns | Team adds |
 |---|---|---|
 | What work exists and what is ready | The ticket tree, Sofia (`bmad-agent-po`), `tickets.py next` | Nothing |
-| Status of a piece of work | The plan file's `status` (`draft` through `built`, then `done`); on a tracker, the board state | Two states BMad has no word for: `approved` (checked, waiting for a person to merge) and `deployed-<env>` (past `done`) |
+| Status of a piece of work | The plan file's `status` (`draft` through `built`, then `done`); on a tracker, the board state | One state BMad has no word for: `deployed-<env>` (past `done`) |
 | Marking work as started | On a tracker: the `in-progress` state and an assignee. On the repository store: nothing is written at start | A deterministic `claim/` branch pushed with `--force-with-lease` as an atomic lock, a worktree, and a draft pull request visible from any machine |
 | Building a change | `bmad-build`, `bmad-build-auto`, Amelia (`bmad-agent-dev`) | Nothing |
 | Reviewing a change | The review step inside a build, and `bmad-code-review`: lenses, verification, triage, routing, loop limit | One extra lens whose reviewer is a different model family from the writer, chosen by the paths the diff touches |
@@ -47,7 +47,7 @@ This table is the one place the split is written down. The skills link here inst
 | [team-dev](../../skills/team/team-dev/SKILL.md) | After a BMad build: push, wait for CI, post the build result on the pull request; put a blocked build's question on the pull request |
 | [team-review](../../skills/team/team-review/SKILL.md) | Provides the cross-model review lens and the path-to-reviewer mapping |
 | [team-merge](../../skills/team/team-merge/SKILL.md) | Checks, records `done`, squash-merges, and cleans up worktree, branches, labels and issue |
-| [team-monitor](../../skills/team/team-monitor/SKILL.md) | Watches open pull requests for questions from blocked builds and for finished work awaiting approval |
+| [team-monitor](../../skills/team/team-monitor/SKILL.md) | Watches open pull requests for questions from blocked builds and for finished work a person can merge |
 | [team-deploy](../../skills/team/team-deploy/SKILL.md) | Ships a merged branch to a k3s environment. Generic delivery glue, kept for our own projects |
 
 ## Lifecycle
@@ -58,7 +58,7 @@ Team   claim           start recorded, worktree, branch, draft PR
         -- operator confirms scope --
 BMad   build           bmad-build / bmad-build-auto: plan, implement, review (with the cross-model lens), local commit; ends at `built`
 Team   publish         push, CI, build result on the PR, PR ready
-Team   monitor         answers questions from blocked builds; posts APPROVAL
+Team   monitor         answers questions from blocked builds; reports PRs ready to merge
         -- operator says ship --
 Team   merge           `done` recorded, squash-merge, cleanup
 Team   deploy          environment rollout
@@ -71,11 +71,10 @@ Parallel agents each run this path in their own worktree. During development, ke
 Agents on different machines and tools coordinate without talking to each other, by reading and writing HTML comments on pull requests:
 
 ```
-<!-- ORCHESTRATE:CLAIM agent=manyu-claude-1 ticket=2.3 -->
-<!-- ORCHESTRATE:DECISION agent=manyu-claude-1 ticket=2.3 timestamp=2026-12-05T09:11:03Z -->
-<!-- ORCHESTRATE:RESPONSE agent=orchestrator decision=keep_current in_reply_to=2113456789 -->
-<!-- ORCHESTRATE:COMPLETION agent=manyu-claude-1 ticket=2.3 ci=a1b2c3d -->
-<!-- ORCHESTRATE:APPROVAL agent=orchestrator pr=#42 -->
+<!-- ORCHESTRATE:CLAIM agent=manyu-claude ticket=2.3 -->
+<!-- ORCHESTRATE:DECISION agent=manyu-claude ticket=2.3 timestamp=2026-12-05T09:11:03Z -->
+<!-- ORCHESTRATE:RESPONSE agent=manyu decision=keep_current in_reply_to=IC_kwDOAbCd8AAAAB -->
+<!-- ORCHESTRATE:COMPLETION agent=manyu-claude ticket=2.3 ci=a1b2c3d -->
 ```
 
 GitHub is the daemon: the comments are durable, visible from anywhere, and need no service of ours. The markers carry BMad's facts to where a remote teammate can see them. They do not replace the plan file, which stays the record of a build. The full specification is the module's [marker protocol help topic](../../skills/team/bmod-team/help/marker-protocol.md).
@@ -103,7 +102,7 @@ Skills must not hard-code project-specific paths or hosts.
 
 - **Try the full path on a real v7 project.** The module passes BMad's manifest validator, sets up cleanly in a scratch v7.2 project, and its lens rule passes BMad's customization checker. The scripts have been exercised with stand-in reviewers. A build that runs the lens with real reviewer CLIs, end to end through merge, has not been done yet.
 - **Make the skills customizable the BMad way.** They are plain skills today. Giving them a `customize.toml` would let teams adjust them through `_bmad/custom/team-<skill>.toml` like any BMad skill.
-- **`team-verify`.** Running integration tests on a shared remote environment before approval. Not designed yet.
+- **`team-verify`.** Running integration tests on a shared remote environment before a PR counts as ready. Not designed yet.
 - **Publish the marker protocol** on its own, once the above has settled.
 
 ## What to watch upstream

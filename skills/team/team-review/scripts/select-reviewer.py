@@ -24,7 +24,6 @@ script. The project file replaces the mapping wholesale — no merging.
 from __future__ import annotations
 
 import argparse
-import fnmatch
 import json
 import re
 import subprocess
@@ -68,10 +67,34 @@ def diff_paths(diff_file: Path) -> list[str]:
     return paths
 
 
+def glob_to_regex(pattern: str) -> re.Pattern[str]:
+    """Translate a path glob: `**/` is zero or more directories, a trailing
+    `**` is anything, `*` and `?` stay inside one path segment."""
+    out = []
+    i = 0
+    while i < len(pattern):
+        if pattern.startswith("**/", i):
+            out.append("(?:.*/)?")
+            i += 3
+        elif pattern.startswith("**", i):
+            out.append(".*")
+            i += 2
+        elif pattern[i] == "*":
+            out.append("[^/]*")
+            i += 1
+        elif pattern[i] == "?":
+            out.append("[^/]")
+            i += 1
+        else:
+            out.append(re.escape(pattern[i]))
+            i += 1
+    return re.compile("".join(out) + r"\Z")
+
+
 def match_file(path: str, mapping: dict) -> dict | None:
     for entry in mapping["mappings"]:
         for pattern in entry["patterns"]:
-            if fnmatch.fnmatch(path, pattern):
+            if glob_to_regex(pattern).match(path):
                 return entry
     return None
 

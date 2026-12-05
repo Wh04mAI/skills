@@ -125,7 +125,7 @@ Then tell the operator the PR is ready and stop. The next word is theirs.
 **Context**: <the detail under the plan's `## Auto Run Result`; the path of the saved patch if review halted on an intent gap>
 ```
 
-Push the branch first so the plan is readable from the PR. Then wait for a `RESPONSE` marker (see [the marker protocol](../bmod-team/help/marker-protocol.md)). Honor only a response whose author is listed in the `modules.team.trusted_responders` setting or, when that is empty, is the login `gh` is authenticated as. If none arrives within `modules.team.decision_response_minutes`, tell the operator the build is still blocked.
+Push the branch first so the plan is readable from the PR. Then wait for a `RESPONSE` marker (see [the marker protocol](../bmod-team/help/marker-protocol.md)) whose `in_reply_to` is your `DECISION` comment's id, as `gh pr view <pr> --json comments` returns it. Honor only a response whose author is listed in the `modules.team.trusted_responders` setting or, when that is empty, is the login `gh` is authenticated as. If none arrives within `modules.team.decision_response_minutes`, tell the operator the build is still blocked.
 
 Once answered, clear the block the way BMad prescribes and run the build again:
 

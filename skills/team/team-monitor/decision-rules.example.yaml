@@ -1,81 +1,27 @@
-# Decision rules for the marker monitor.
-# Patterns matched against the question of an ORCHESTRATE:DECISION comment.
-# A match lets the orchestrator answer without asking a person; anything
-# under `escalate`, and anything unmatched, goes to a person.
-#
-# Which review findings get patched or deferred is decided inside BMad's
-# review step, so there are no rules for that here.
-#
-# This file is an example of the form, written for one Go control-plane
-# project. A project writes its own rules in
-# _bmad/custom/team-decision-rules.yaml; with no such file every question
+# Decision rules for team-monitor: the form of
+# _bmad/custom/team-decision-rules.yaml. With no such file, every question
 # goes to a person.
+#
+# Patterns are regular expressions matched against the **Question** line of an
+# ORCHESTRATE:DECISION comment. `escalate` is checked first: a match there
+# always goes to a person. Otherwise the first matching rule answers, and its
+# `answer` becomes the `decision=` value of the RESPONSE marker, so it must
+# be one of the options the question offers, or a short token the asking
+# agent understands. `reason` goes in the RESPONSE comment's prose.
+#
+# Never write a rule that answers what the product should do. An unclear
+# intent or intent gap means the ticket is missing a decision; a person
+# answers it and Sofia writes it into the ticket.
+
+escalate:
+  - pattern: "(?i)security|auth|permission"
+    reason: "Security decisions need a person."
+  - pattern: "(?i)data loss|irreversible|delete .*data"
+    reason: "Data-safety decisions need a person."
+  - pattern: "(?i)breaking change|backward.?compat"
+    reason: "Compatibility decisions need a person."
 
 rules:
-  # Cross-cutting issues should be deferred
-  - id: cross-cutting-defer
-    pattern: "cross-cutting|mark.*OpFailed.*孤儿|竞态.*Epic [0-9]|全局.*竞态"
-    action: defer
-    reason: "与已合并 story 同形，需 cross-cutting 改造，不在单个 story 内修"
-    applies_to: ["decision"]
-
-  # Infrastructure routing 409 is acceptable (Epic 3 pattern)
-  - id: infra-routing-409
-    pattern: "AC.*409.*infrastructure routing|workflow not found.*409|同步.*409"
-    action: accept_current
-    reason: "Epic 3 范式，infrastructure routing 同步 409 允许（非状态机 precondition）"
-    applies_to: ["decision"]
-
-  # Concurrent operation race conditions - accept last-write-wins
-  - id: concurrent-op-race
-    pattern: "并发.*操作.*竞态|concurrent.*resize.*race|last-write-wins"
-    action: accept_current
-    reason: "VMWorkflow 串行处理保证完整执行，last-write-wins 语义可接受"
-    applies_to: ["decision"]
-
-  # Epic reference pattern consistency
-  - id: epic-consistency
-    pattern: "与 Epic [0-9].*一致|reference pattern|范式|保持.*一致"
-    action: accept_current
-    reason: "保持 Epic 范式一致性，不在单个 story 内破例"
-    applies_to: ["decision"]
-
-  # Validation patterns - accept current if matches existing epic
-  - id: validation-consistency
-    pattern: "验证.*与.*一致|validation.*epic|disk.*shrink.*验证"
-    action: accept_current
-    reason: "验证逻辑与已有 Epic 一致，保持范式"
-    applies_to: ["decision"]
-
-  # AC vs stale published doc — AC always wins. Story ACs are the
-  # latest architecture-aligned contract; published docs (e.g.
-  # business-api.md §X.Y) may be obsolete. Don't let agent compromise
-  # by trying to honor both.
-  #
-  # auto_decide() can't pick the "AC option" automatically (no fixed
-  # option name), so this rule sets reason text but lets the decision
-  # escalate to the operator. The reason flags it as a known pattern
-  # so the operator can resolve quickly.
-  - id: ac-vs-stale-doc
-    pattern: "AC.*conflict.*business-api|AC.*vs.*§\\d|AC.*differs.*published|AC.*vs.*existing.*contract"
-    action: ac_wins
-    reason: "Story AC reflects latest architecture; published doc may be stale. Apply AC literally; ignore the doc."
-    applies_to: ["decision"]
-
-# Escalation rules - when to flag to human
-escalate:
-  - pattern: "架构.*决议|ADR|breaking change|重大.*变更"
-    reason: "架构级决策需人工审批"
-
-  - pattern: "安全.*风险|security|auth.*bypass|鉴权"
-    reason: "安全相关决策需人工确认"
-
-  - pattern: "数据.*丢失|data loss|不可逆|删除.*数据"
-    reason: "数据安全决策需人工确认"
-
-  - pattern: "API.*兼容|backward.*compat|breaking.*API"
-    reason: "API 兼容性决策需人工确认"
-
-# Default actions when no rule matches
-defaults:
-  decision: escalate  # Unknown decisions escalate to human
+  - pattern: "(?i)follow the existing pattern|consistent with the existing"
+    answer: keep_current
+    reason: "The project keeps established patterns; change them in a ticket of their own."

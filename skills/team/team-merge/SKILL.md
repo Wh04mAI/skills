@@ -25,7 +25,7 @@ Half-cleanup is worse than no cleanup — orphan remote branches accumulate fast
 1. **Run the checklist before merging.** If any item fails, comment on the PR explaining what's missing and stop — do **not** merge a non-compliant PR to "be helpful". The checklist exists because someone got burned.
 2. **One atomic cleanup pattern.** Merge ↔ cleanup ↔ issue-close are one operation. If you stop halfway, the repo carries inconsistent state.
 3. **Never `--delete-branch` if a worktree still holds the branch.** `gh pr merge --delete-branch` deletes both local and remote; local delete fails when a worktree holds the branch, and the partial failure leaves the remote in a confusing state. Either remove the worktree first, or skip `--delete-branch` and clean up manually.
-4. **Default branch ≠ integration branch matters.** If the repo's default branch is `main` but PRs merge to `dev` (common in this setup), `Closes #N` does **not** auto-close the issue on merge. You must close it manually.
+4. **Default branch ≠ integration branch matters.** If the repo's default branch is `main` but PRs merge to `dev`, `Closes #N` does **not** auto-close the issue on merge. You must close it manually.
 
 ## Pre-flight: merger checklist
 
@@ -95,10 +95,9 @@ echo "branch: $BR"
 echo "worktree: ${WT:-<none — author may have closed it already>}"
 
 # 1. Squash-merge (do NOT use --delete-branch yet; worktree still holds the branch).
-#    Check PIPESTATUS[0] explicitly — `gh pr merge ... | tail -2` masks the merge's
-#    exit code and would let cleanup proceed on an unmerged PR (destructive).
-gh pr merge <N> --squash 2>&1 | tail -2
-[ "${PIPESTATUS[0]}" -eq 0 ] || { echo "❌ merge failed — leaving worktree/branches intact for diagnosis"; exit 1; }
+#    Do not pipe this command: a pipe hides its exit code, and cleanup must not
+#    run on an unmerged PR.
+gh pr merge <N> --squash || { echo "❌ merge failed — leaving worktree/branches intact for diagnosis"; exit 1; }
 
 # 2. Confirm it merged (in case --squash silently no-op'd)
 gh pr view <N> --json state,mergedAt --jq '{state, mergedAt}'
@@ -183,55 +182,20 @@ gh issue comment <N> --body "Partial done: <what landed> by PR #<M>. Remaining: 
 Often happens when two in-flight PRs touch overlapping files. After your merge advances the integration branch, sibling PRs flip to `CONFLICTING`. **Do not rebase someone else's worktree branch yourself.** Instead, post a comment on the affected PR with the exact rebase commands the author should run (using `--force-with-lease`, never bare `-f`):
 
 ```
-[merger] PR #<your merge> 已合到 <integration-branch>，本 PR 现在 CONFLICTING。请 rebase：
+[merger] PR #<your merge> landed on <integration-branch>, and this PR is now CONFLICTING. Please rebase:
 
 cd <your worktree>      # whichever path your claim's brief recorded
 git fetch origin
 git rebase origin/<integration-branch>
-# 解冲突
+# resolve the conflicts
 git push --force-with-lease origin <branch>
 
-rebase 完且 CI 绿了 ping 我合。
+Ping me once the rebase is pushed and CI is green.
 ```
-
-## Opening a PR: always set `--base` explicitly
-
-`gh pr create` without `--base` falls back to the **repository default branch**, which in many setups (Picks included) is `main` even though PRs are supposed to merge into `dev`. A PR silently created against `main` will:
-
-- Squash-merge into `main`, not `dev` — so the fix never reaches the integration branch where it's needed
-- Often pass CI (it's the same diff), so nothing screams
-- Diverge `main` and `dev` if they had different state on the touched files, causing later cherry-pick conflicts
-
-Always pass `--base <integration-branch>` when creating PRs:
-
-```bash
-gh pr create --base dev --title "..." --body "..."
-```
-
-If you discover after merge that a PR landed on the wrong base, the fix is usually:
-
-1. Cherry-pick the squash commit onto the correct branch
-2. If cherry-pick conflicts (because the branches diverged on the touched file), abort and re-apply the diff manually
-3. Push direct (with explicit user authorization) or open a fresh PR with the right `--base`
 
 ## Don't `git pull` immediately after `gh pr merge`
 
 GitHub's API returns from `gh pr merge` before the server-side merge fully propagates. Running `git fetch && git pull` in the same shell block immediately after often shows "Already up to date" — the commit isn't on `origin/<branch>` yet from your fetch's perspective. Sleep 2-3 seconds before pulling, or verify with `gh pr view <N> --json mergedAt` first, or just re-fetch a few seconds later. If your "merged" PR's commit isn't on your local branch, the merge happened — your pull was just early.
-
-## Alembic migration revision collisions (Picks-specific gotcha)
-
-When two parallel PRs each add an Alembic migration, they often pick the same revision number (each saw the previous head but not each other's WIP). After both merge, `alembic heads` reports two heads and `upgrade head` fails — meaning the next deploy CrashLoopBackOffs.
-
-**Detection**: after merging a PR that added a migration, run from any backend with alembic configured:
-
-```bash
-cd backend/<service>
-uv run alembic heads 2>&1 | tail -3
-```
-
-Expect exactly one head. If you see two, you have a collision.
-
-**Resolution**: chain the later-discovered migration after the earlier one (rename its revision and update `down_revision`). This requires writing actually-correct content to the file — `git mv` followed by `Edit` does NOT auto-stage the Edit; verify with `git diff --cached` before committing.
 
 ## Common failure modes
 
@@ -239,7 +203,6 @@ Expect exactly one head. If you see two, you have a collision.
 - **Trying `--delete-branch` while worktree holds the branch.** Local delete fails; remote may or may not delete; you end up confused about what state things are in. Remove worktree first or skip the flag.
 - **Merging on `mergeable = UNKNOWN`.** GitHub is recomputing. Wait 4-8 seconds; try again. Do not force.
 - **Closing the issue when partial scope.** Read PR body carefully — if it says `Refs #N` instead of `Closes #N`, the author signaled the issue isn't fully resolved.
-- **Editing a file after `git mv` and assuming `git add` picks it up.** Verify with `git diff --cached` before committing. The rename and the content edit are two separate stage events.
 - **Trying to rebase someone else's worktree.** Comment with rebase instructions (`git push --force-with-lease`) instead.
 - **Marking a repository-store ticket `done` after the merge.** The plan file is on the integration branch by then, and fixing it takes a second PR or a direct push. Mark it on the PR branch first.
 

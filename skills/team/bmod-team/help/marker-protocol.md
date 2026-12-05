@@ -1,7 +1,7 @@
 ---
 title: "The ORCHESTRATE Marker Protocol"
-when: "Claim, decision, completion and approval markers on pull requests; agent IDs"
-tags: [markers, claim, decision, completion, approval, pull-request, agent-id, parallel-agents]
+when: "Claim, decision, response and completion markers on pull requests; agent IDs"
+tags: [markers, claim, decision, response, completion, pull-request, agent-id, parallel-agents]
 ---
 
 # The `ORCHESTRATE:*` Marker Protocol
@@ -10,7 +10,7 @@ tags: [markers, claim, decision, completion, approval, pull-request, agent-id, p
 
 BMad v7 keeps the record of a piece of work in files: the ticket tree and each ticket's plan. Those files live on a branch. An agent on another machine, or in another tool, cannot see a plan that has not been merged, and cannot be asked a question through it.
 
-The markers carry a few of those facts to a place everyone can reach: the pull request. They say who has taken a piece of work, that a build is stuck and what it is asking, what the answer is, that a build is finished, and that it has been checked.
+The markers carry a few of those facts to a place everyone can reach: the pull request. They say who has taken a piece of work, that a build is stuck and what it is asking, what the answer is, and that a build is finished.
 
 The markers never replace BMad's record. A plan's `status` is the truth about a build; a marker is how that truth travels.
 
@@ -33,7 +33,7 @@ There is no JSON, no YAML and no escaping. Anything that needs structure goes in
 
 ## Naming the work
 
-Every marker except `APPROVAL` names the work it is about with exactly one of:
+`CLAIM`, `DECISION` and `COMPLETION` name the work they are about with exactly one of:
 
 | Key | Names | Example |
 |---|---|---|
@@ -42,7 +42,7 @@ Every marker except `APPROVAL` names the work it is about with exactly one of:
 
 Readers also accept `story=<N.M>`, which older pull requests carry. Do not write it.
 
-## The five marker kinds
+## The four marker kinds
 
 ### `CLAIM`
 
@@ -83,9 +83,9 @@ The asking agent waits for a `RESPONSE`. If none comes within the project's resp
 |---|---|
 | `agent` | Who decided: an orchestrator's agent ID, or a person's GitHub login |
 | `decision` | One of the options, or a short token naming the answer |
-| `in_reply_to` | The numeric REST API id of the `DECISION` comment, the `id` that `gh pr view <N> --json comments` returns. Not the GraphQL node id and not the URL anchor |
+| `in_reply_to` | The id of the `DECISION` comment exactly as `gh pr view <N> --json comments` returns it, a node id such as `IC_kwDO...`. Not the number in the comment's URL |
 
-Written as a new comment. The asking agent honors it only when its author is one of the project's trusted logins (the `modules.team.trusted_responders` setting; when that is empty, the login `gh` is authenticated as), then clears the block the way BMad prescribes and runs the build again.
+Written as a new comment. A `DECISION` counts as answered only by a `RESPONSE` whose `in_reply_to` names it and whose author is one of the project's trusted logins (the `modules.team.trusted_responders` setting; when that is empty, the login `gh` is authenticated as). The asking agent then clears the block the way BMad prescribes and runs the build again.
 
 ### `COMPLETION`
 
@@ -98,39 +98,30 @@ Written as a new comment. The asking agent honors it only when its author is one
 | `agent` | The agent that ran the build |
 | `ci` | The commit that CI passed on |
 
-Written as a comment when the build's plan is `built`, the branch is pushed, and CI is green. The build result follows below the marker, copied from the plan. The pull request is ready for review from this point.
+Written as a comment when the build's plan is `built`, the branch is pushed, and CI is green. The build result follows below the marker, copied from the plan. The pull request is ready for a person to merge from this point, as long as `ci=` is still its head commit: anything pushed later has not been published as a build result.
 
 Older comments also carry `reviewer=` and `rounds=`. Readers ignore them; the review's depth and lenses are in the build result text.
 
-### `APPROVAL`
-
-```html
-<!-- ORCHESTRATE:APPROVAL agent=<orchestrator-id> pr=#<N> -->
-```
-
-Written by the orchestrator after checking that the build result says `built`, its `ci=` commit is the head, the change matches the claim, and no `DECISION` is unanswered. It means everything that can be checked automatically has been checked. A person still decides to merge.
-
 ## Agent ID
 
-Three lowercase segments joined by hyphens:
+Two lowercase segments joined by a hyphen:
 
 ```
-<github-login>-<tool>-<seq>
+<github-login>-<tool>
 ```
 
 | Segment | Rule | Example |
 |---|---|---|
 | `<github-login>` | The operator's GitHub login from `gh api user --jq .login`, reduced to `[a-z0-9]`, at most 12 characters | `manyu` |
 | `<tool>` | `claude`, `codex`, `cursor`, or `human` for work done by hand | `claude` |
-| `<seq>` | The lowest free slot for that login and tool, found by scanning open draft pull requests | `1` |
 
-Two people never share a login, so IDs from different machines cannot collide.
+The agent ID says who did the work; it is not a lock. Two agents of the same login and tool share an ID, and that is fine: what keeps them apart is the claim branch, whose name depends only on the work item (`claim/issue-<N>` or `claim/ticket-<ref>`). If two agents race for the **same** work item, the `--force-with-lease` branch push settles it atomically: the loser exits and picks different work. Never force-push another agent's branch.
 
-Two agents with the same login and tool can pick the same `<seq>` if they start at the same moment on different tickets; because branch names depend only on the work item (`claim/issue-<N>` or `claim/ticket-<ref>`), they still cannot collide on branches. If two agents race for the **same** work item, the `--force-with-lease` branch push settles it atomically: the loser exits and picks different work. Never force-push another agent's branch.
+Older pull requests carry three-segment IDs such as `manyu-claude-1`. Readers accept them.
 
 ## How pull request state maps to BMad's states
 
-BMad's plan status and board state are the record. This table says what a pull request looks like at each one, and names the two states BMad has no word for.
+BMad's plan status and board state are the record. This table says what a pull request looks like at each one, and names the one state BMad has no word for.
 
 | BMad plan status | BMad board state | The pull request |
 |---|---|---|
@@ -138,7 +129,6 @@ BMad's plan status and board state are the record. This table says what a pull r
 | `draft`, `ready-for-dev`, `in-progress` | `backlog`, then `in-progress` | Draft, with commits |
 | `blocked` | `in-progress` | Draft, with an unanswered `DECISION` |
 | `built` | `review` | Ready, with `COMPLETION` |
-| `built` | `review` | Ready, with `APPROVAL`: **approved**, a Team state |
 | `done` | `done` | Merged |
 | `done` | `done` | Merged and rolled out: **deployed-`<env>`**, a Team state |
 
@@ -153,11 +143,11 @@ BMad's plan status and board state are the record. This table says what a pull r
 
 ## Reserved kinds
 
-`CLAIM`, `DECISION`, `RESPONSE`, `COMPLETION` and `APPROVAL` are in use. `BLOCKED`, `REASSIGN`, `DEPLOY` and `ROLLBACK` are reserved. A project that needs a marker of its own uses a different prefix, not `ORCHESTRATE:`.
+`CLAIM`, `DECISION`, `RESPONSE` and `COMPLETION` are in use. `APPROVAL` was used before and is retired: readers ignore it, and it is not reused. `BLOCKED`, `REASSIGN`, `DEPLOY` and `ROLLBACK` are reserved. A project that needs a marker of its own uses a different prefix, not `ORCHESTRATE:`.
 
 ## Versioning
 
-This is v0, and the version is stated only in this document. Changes so far have been additive: new keys, and old keys that readers still accept. If a breaking change is ever needed, markers gain a `proto=` key from that version on.
+This is v0, and the version is stated only in this document. Changes so far: new keys, old keys that readers still accept, the retired `APPROVAL` kind, and `in_reply_to` switching to the id `gh` returns (nothing read the old numeric form). If a breaking change is ever needed, markers gain a `proto=` key from that version on.
 
 ## Why HTML comments
 

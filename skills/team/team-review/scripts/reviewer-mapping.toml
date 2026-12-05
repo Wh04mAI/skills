@@ -1,84 +1,50 @@
 # Path-based reviewer selection for the cross-model review lens.
 #
-# Order matters: first matching pattern wins. Patterns are glob-style
-# (fnmatch) applied to file paths in the diff (relative to repo root).
-# Each changed file votes for a reviewer; the majority is the primary.
+# Order matters: first matching pattern wins. Patterns are path globs applied
+# to file paths in the diff (relative to repo root): `**/` is zero or more
+# directories, a trailing `**` is anything below, `*` stays inside one path
+# segment. Each changed file votes for a reviewer; the majority is the primary.
 # The writer's own model family is never picked: the lens falls through
-# `co_reviewer` and then the primary's fallback chain to the first
-# reviewer that is a different family and installed on the host.
+# `co_reviewer` and then the primary's fallback chain to the first reviewer
+# that is a different family and installed on the host.
+#
+# This is a generic default. A project replaces it wholesale with its own
+# _bmad/custom/team-reviewer-mapping.toml, typically adding categories for its
+# own directories in front of these.
 #
 # Whether a change is reviewed at all, how deep, and how many rounds are
 # BMad's settings (`workflow.review` on bmad-build, bmad-build-auto and
 # bmad-code-review), not this file's.
 
 [fallback_chains]
-# DeepSeek is the lowest-priority reviewer across the board — it stays
-# available as a tie-breaker / last-resort but is never preferred over
-# codex or claude. A deepseek-written PR therefore degrades to codex
-# review by default (the next item in deepseek's own chain after self-
-# exclusion).
+# DeepSeek is the lowest-priority reviewer: a last resort, never preferred
+# over codex or claude.
 codex = ["codex", "claude", "deepseek"]
 claude = ["claude", "codex", "deepseek"]
 deepseek = ["codex", "claude", "deepseek"]
 
-# Mappings — each [[mappings]] block is one path category.
-
-[[mappings]]
-patterns = [
-    "**/cmd/egress-gateway/**",
-    "**/cmd/host-agent/**",
-    "**/internal/hostagent/**",
-    "**/internal/egress/**",
-    "**/internal/hypervisor/**",
-]
-reviewer = "codex"
-rationale = "Linux internals, syscall correctness, fd / socket lifecycle"
-
-[[mappings]]
-patterns = [
-    "**/internal/workflow/**",
-    "**/internal/api/service/**",
-    "**/internal/activity/**",
-]
-reviewer = "claude"
-rationale = "Multi-state reasoning, cross-module consistency, saga compensation"
-
 [[mappings]]
 patterns = [
     "**/migrations/**",
-    "**/internal/db/query/**",
+    "**/migration/**",
+    "**/*.sql",
 ]
 reviewer = "codex"
 co_reviewer = "claude"
-rationale = "Codex for column / FK / PK / type precision; Claude for ADR / wire-protocol alignment"
-
-[[mappings]]
-patterns = [
-    "**/internal/api/handler/**",
-    "**/internal/api/response/**",
-    "**/internal/api/server.go",
-]
-reviewer = "claude"
-rationale = "Boundary lints, contract / route consistency"
-
-[[mappings]]
-patterns = ["**/tools/lint/**"]
-reviewer = "codex"
-rationale = "Tight code, AST-level precision"
+rationale = "Codex for column, key and type precision; Claude for alignment with the documented contract"
 
 [[mappings]]
 patterns = [
     "_bmad-output/**",
-    "**/architecture/**",
+    "**/docs/**",
     "**/adr/**",
     "**/*.md",
 ]
 reviewer = "claude"
-rationale = "Long-form prose, argumentative reasoning, spec-vs-impl checks"
+rationale = "Long-form prose and spec-versus-implementation checks"
 
 [[mappings]]
 patterns = [
-    "deploy/ansible/**",
     ".github/workflows/**",
     "**/Dockerfile",
     "**/Dockerfile.*",
@@ -87,18 +53,20 @@ patterns = [
 ]
 reviewer = "claude"
 co_reviewer = "codex"
-rationale = "Ops / deploy / CI is high-blast-radius — claude for sequencing & failure modes, codex for shell / YAML precision. Routed away from deepseek per the lowest-priority policy."
+rationale = "CI and deploy changes have a large blast radius: Claude for sequencing and failure modes, Codex for shell and YAML precision"
 
 [[mappings]]
 patterns = [
-    "**/*_test.go",
-    "**/tests/**",
+    "**/*_test.*",
+    "**/*.test.*",
+    "**/*.spec.*",
     "**/test/**",
+    "**/tests/**",
 ]
 reviewer = "codex"
-rationale = "Test logic = tight code"
+rationale = "Test logic is tight code"
 
 [[mappings]]
-patterns = ["**/*"]
+patterns = ["**"]
 reviewer = "codex"
 rationale = "Default; codex handles general code well"

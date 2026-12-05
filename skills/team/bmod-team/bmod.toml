@@ -47,10 +47,10 @@ max_in_flight_per_agent = 2
 decision_response_minutes = 30
 # team-monitor: seconds between polls.
 monitor_poll_seconds = 60
-# team-monitor: CI checks that must be green before approval, comma-separated.
+# team-monitor: CI checks that must be green before a PR counts as ready, comma-separated.
 # Empty means every check that was not skipped.
 monitor_required_checks = ""
-# GitHub logins whose answers and approvals agents honor, comma-separated.
+# GitHub logins whose answers to a blocked build's question agents honor, comma-separated.
 # Empty means only the login gh is authenticated as.
 trusted_responders = ""
 # team-review: the model the claude reviewer runs on, and the command of a

@@ -16,7 +16,7 @@ Wh04mAI 团队共享的 Claude Code 技能。每个目录是一个独立的技�
 - **`team-dev`**：BMAD 构建完成后推送分支、等 CI、把构建结果贴到 PR 上；构建卡住时把问题发到 PR 上。
 - **`team-review`**：给 BMAD 自己的评审流程加一个评审视角，让另一个模型家族来审这次改动。
 - **`team-merge`**：合并前检查，按 BMAD 的位置记下完成状态，压缩合并，清理 worktree、分支和标签。
-- **`team-monitor`**：盯着多个 agent 的 PR，回答卡住的构建提出的问题，给做完的 PR 签核。
+- **`team-monitor`**：盯着多个 agent 的 PR，回答卡住的构建提出的问题，告诉你哪些 PR 已经可以合并。
 - **`team-deploy`**：把合并后的分支发布到 k3s 环境。
 
 模块只遵守一条规则：和 BMAD v7 重叠的地方一律用 BMAD 的做法，自己只补 BMAD 没有的部分。分工表和待办见 [`docs/team/charter.md`](./docs/team/charter.md)。
