@@ -126,7 +126,7 @@ Three lowercase segments joined by hyphens:
 
 Two people never share a login, so IDs from different machines cannot collide.
 
-Two agents with the same login and tool can pick the same `<seq>` if they start at the same moment on different tickets; because branch names depend only on the work item (`claim/issue-<N>` or `claim/ticket-<ref>`), they still cannot collide on branches. If two agents race for the **same** work item, the `--force-with-lease` branch push settles it atomically: the loser exits and picks different work. Never force-push or rebase a `claim/**` branch.
+Two agents with the same login and tool can pick the same `<seq>` if they start at the same moment on different tickets; because branch names depend only on the work item (`claim/issue-<N>` or `claim/ticket-<ref>`), they still cannot collide on branches. If two agents race for the **same** work item, the `--force-with-lease` branch push settles it atomically: the loser exits and picks different work. Never force-push another agent's branch.
 
 ## How pull request state maps to BMad's states
 
@@ -149,7 +149,7 @@ BMad's plan status and board state are the record. This table says what a pull r
 - Close the pull request and delete the remote `claim/` branch when you give the work up, and undo the assignee and status label you set.
 - Keep markers to one line with flat keys.
 - Derive the agent ID; never make one up.
-- Never rebase or force-push a `claim/**` branch; merge the integration branch in instead.
+- Never force-push another agent's branch. When rebasing your own branch onto the integration branch, always use `git push --force-with-lease` (never bare `git push -f`).
 
 ## Reserved kinds
 

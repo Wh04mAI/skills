@@ -12,7 +12,7 @@ Wh04mAI 团队共享的 Claude Code 技能。每个目录是一个独立的技�
 
 [`skills/team/`](./skills/team) 是一个 BMAD v7 模块，模块代号 `team`。BMAD 负责计划、构建和评审，做到本地提交就停下。team 模块接着往后做：
 
-- **`team-claim`**：开工时先用固定分支名（`claim/issue-<N>` 或 `claim/ticket-<ref>`）加 `--force-with-lease` 原子认领，避免多个 agent 撞车，再建 worktree、开草稿 PR，并按 BMAD 的方式记下负责人和状态。新仓库接入时需加一条禁止强推 `claim/**` 的规则集，见 [`team-claim`](./skills/team/team-claim/SKILL.md)。
+- **`team-claim`**：开工时先用固定分支名（`claim/issue-<N>` 或 `claim/ticket-<ref>`）加 `--force-with-lease` 原子认领，避免多个 agent 撞车，再建 worktree、开草稿 PR，并按 BMAD 的方式记下负责人和状态。开发期特性分支小步提交、同步上游用 `rebase` + `--force-with-lease`，合并期统一 Squash Merge 归档主干。
 - **`team-dev`**：BMAD 构建完成后推送分支、等 CI、把构建结果贴到 PR 上；构建卡住时把问题发到 PR 上。
 - **`team-review`**：给 BMAD 自己的评审流程加一个评审视角，让另一个模型家族来审这次改动。
 - **`team-merge`**：合并前检查，按 BMAD 的位置记下完成状态，压缩合并，清理 worktree、分支和标签。

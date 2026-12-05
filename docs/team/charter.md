@@ -64,7 +64,7 @@ Team   merge           `done` recorded, squash-merge, cleanup
 Team   deploy          environment rollout
 ```
 
-Parallel agents each run this path in their own worktree. The paths meet only at the merge.
+Parallel agents each run this path in their own worktree. During development, keep commits small and incremental, rebase onto `origin/<base>` to sync upstream (pushing with `--force-with-lease`), and archive into `<base>` via squash merge. The paths meet only at the merge.
 
 ## The pull request as message bus
 
@@ -94,9 +94,8 @@ Team is distributed the way BMad distributes every add-on, as a module with the 
 
 1. Install BMad v7.1 or later and run `bmad setup`. The host needs `uv`, `gh` and `jq`.
 2. Install the module: `npx skills add Wh04mAI/skills/skills/team --skill '*'`, then ask the `bmad` skill to run `bmad setup team`.
-3. Add a branch ruleset forbidding force-pushes on `refs/heads/claim/**` (with an empty bypass list) so the atomic claim lock cannot be overwritten. See [team-claim](../../skills/team/team-claim/SKILL.md).
-4. For cross-model review, merge the lens rule into `_bmad/custom/rules.toml`. See [team-review](../../skills/team/team-review/SKILL.md).
-5. For deployment, write `_bmad/custom/team-deploy-envs.yaml`. See [team-deploy](../../skills/team/team-deploy/SKILL.md).
+3. For cross-model review, merge the lens rule into `_bmad/custom/rules.toml`. See [team-review](../../skills/team/team-review/SKILL.md).
+4. For deployment, write `_bmad/custom/team-deploy-envs.yaml`. See [team-deploy](../../skills/team/team-deploy/SKILL.md).
 
 Skills must not hard-code project-specific paths or hosts.
 

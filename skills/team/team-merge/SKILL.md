@@ -50,7 +50,7 @@ Then verify each item:
 | 2 | title ends with `(#<issue>)`, `(ticket <ref>)` or `(no-issue)` | wrong format → ask author to fix title |
 | 3 | body contains `Closes #<issue>` (or partial-scope `Refs #<issue>` if the PR ships only part of an umbrella issue), or a `CLAIM` marker with `ticket=<ref>` for a repository-store ticket | none → ask author to add |
 | 4 | a build result comment with the `COMPLETION` marker exists, and its `ci=` commit is the PR's current head. The one commit allowed on top of it is the done-marking commit this skill adds below. | missing, or other commits landed since → block, ask the author to publish the build again with `team-dev` |
-| 5 | `mergeable = MERGEABLE` and `mergeStateStatus = CLEAN` | `CONFLICTING` / `DIRTY` → ask author to merge `<integration-branch>` in (do not rebase / force-push `claim/**`) |
+| 5 | `mergeable = MERGEABLE` and `mergeStateStatus = CLEAN` | `CONFLICTING` / `DIRTY` → ask author to rebase onto `origin/<integration-branch>` and push with `--force-with-lease` |
 | 6 | `ci_incomplete` empty AND `ci_fail` empty. `ci_incomplete` catches queued / in-progress / cancelled checks (don't merge while CI is still running). `ci_fail` is non-success conclusions excluding `NEUTRAL`/`SKIPPED` (path-filtered steps that genuinely had no work). If incomplete, run `gh pr checks <N> --watch` and re-check. | either non-empty → block |
 
 If `mergeable = UNKNOWN`, GitHub is still computing — wait 4-8 seconds and re-check; do not merge on UNKNOWN.
@@ -180,18 +180,18 @@ gh issue comment <N> --body "Partial done: <what landed> by PR #<M>. Remaining: 
 
 ## When the next PR turns CONFLICTING after merging
 
-Often happens when two in-flight PRs touch overlapping files. After your merge advances the integration branch, sibling PRs flip to `CONFLICTING`. **Do not update someone else's worktree branch yourself**, and **do not rebase / force-push `claim/**` branches** (they are append-only and protected against non-fast-forward pushes; squash-merge drops the merge commit at landing). Instead, post a comment on the affected PR with the exact merge commands the author should run:
+Often happens when two in-flight PRs touch overlapping files. After your merge advances the integration branch, sibling PRs flip to `CONFLICTING`. **Do not rebase someone else's worktree branch yourself.** Instead, post a comment on the affected PR with the exact rebase commands the author should run (using `--force-with-lease`, never bare `-f`):
 
 ```
-[merger] PR #<your merge> 已合到 <integration-branch>，本 PR 现在 CONFLICTING。请把集成分支合进来（不要 rebase / force-push `claim/**`）：
+[merger] PR #<your merge> 已合到 <integration-branch>，本 PR 现在 CONFLICTING。请 rebase：
 
 cd <your worktree>      # whichever path your claim's brief recorded
 git fetch origin
-git merge origin/<integration-branch>
-# 解冲突并 commit
-git push origin <branch>
+git rebase origin/<integration-branch>
+# 解冲突
+git push --force-with-lease origin <branch>
 
-合完且 CI 绿了 ping 我合。
+rebase 完且 CI 绿了 ping 我合。
 ```
 
 ## Opening a PR: always set `--base` explicitly
@@ -240,7 +240,7 @@ Expect exactly one head. If you see two, you have a collision.
 - **Merging on `mergeable = UNKNOWN`.** GitHub is recomputing. Wait 4-8 seconds; try again. Do not force.
 - **Closing the issue when partial scope.** Read PR body carefully — if it says `Refs #N` instead of `Closes #N`, the author signaled the issue isn't fully resolved.
 - **Editing a file after `git mv` and assuming `git add` picks it up.** Verify with `git diff --cached` before committing. The rename and the content edit are two separate stage events.
-- **Trying to update someone else's worktree, or rebasing a `claim/**` branch.** Comment with merge instructions instead.
+- **Trying to rebase someone else's worktree.** Comment with rebase instructions (`git push --force-with-lease`) instead.
 - **Marking a repository-store ticket `done` after the merge.** The plan file is on the integration branch by then, and fixing it takes a second PR or a direct push. Mark it on the PR branch first.
 
 ## When NOT to use this skill

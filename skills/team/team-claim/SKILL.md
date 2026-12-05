@@ -33,27 +33,14 @@ Where BMad already has a way to record a start, this skill uses it and adds noth
 ## Core invariants
 
 1. **Acquire the lock before you work.** Run `claim.sh` before reading or editing code. Never mutate issue assignees or labels before the branch push succeeds.
-2. **Append-only on `claim/**`.** Never force-push or rebase a claim branch. Mutual exclusion relies on a branch being created once and never overwritten. Fix mistakes with follow-up commits; to catch up with `<base>`, merge `origin/<base>` in. Squash-merge drops intermediate commits at landing.
+2. **Rebase to sync, squash to land.** Make small incremental commits on the claim branch while working. To catch up with `<base>`, run `git rebase origin/<base>` and push with `git push --force-with-lease` (never bare `git push -f`, and never force-push someone else's branch). [[team-merge]] squash-merges the PR into `<base>` so the integration branch stays linear with one commit per PR.
 3. **One agent, one worktree.** Never two writers in one checkout. BMad's builds need a clean working tree and commit to it.
 4. **Agent ID is three segments**, `<github-login>-<tool>-<seq>`, defined in [the marker protocol](../bmod-team/help/marker-protocol.md). Derive the login from `gh api user --jq .login`; never invent an ID.
 5. **`<base>` is the repo's integration branch**, the `modules.team.base_branch` setting. `claim.sh` reads it via `resolve_config.py` and falls back to the repo's default branch.
 
-## One-time repository setup
+## Optional repository setting
 
-Do this once per repository to make the atomic lock enforceable:
-
-1. **Forbid force-pushing `claim/**`.** Leave `bypass_actors` empty — agents run under your GitHub account, so allowing admin bypass defeats the protection:
-
-   ```bash
-   gh api -X POST repos/<owner>/<repo>/rulesets --input - <<'EOF'
-   {"name": "claim-branches-no-force-push", "target": "branch", "enforcement": "active", "bypass_actors": [],
-    "conditions": {"ref_name": {"include": ["refs/heads/claim/**"], "exclude": []}},
-    "rules": [{"type": "non_fast_forward"}]}
-   EOF
-   ```
-
-   Private repositories require a GitHub Team or Enterprise plan for rulesets to take effect.
-2. **Optional: auto-delete branches on merge.** `gh api -X PATCH repos/<owner>/<repo> -F delete_branch_on_merge=true` ensures claims release automatically even if someone merges a PR in the GitHub UI (`team-merge` deletes the remote branch either way). If the repo keeps long-lived environment branches (`dev`, `staging`, `main`), protect them from deletion with a ruleset first.
+Enabling auto-delete branches on merge (`gh api -X PATCH repos/<owner>/<repo> -F delete_branch_on_merge=true`) releases claims automatically even when someone merges a PR in the GitHub UI (`team-merge` deletes the remote branch either way). If the repo keeps long-lived environment branches (`dev`, `staging`, `main`), protect them from deletion first. Do **not** add a `non_fast_forward` ruleset on `claim/**` — feature/claim branches need `--force-with-lease` after rebasing onto `<base>`.
 
 ## Pre-flight
 
@@ -160,13 +147,13 @@ Deleting the remote `claim/` branch is what frees the lock for the next agent. A
 ## Limits
 
 - Hold at most `modules.team.max_in_flight_per_agent` in-flight PRs per agent (two unless the project changed it). Past that, context drift makes review responses unreliable.
-- When several agents work in parallel, agree on append-only files (a route table, a migration list, a signal registry) as merge points, and only ever append to them. Merge conflicts there are then mechanical.
+- When several agents work in parallel, agree on append-only files (a route table, a migration list, a signal registry) as merge points, and only ever append to them. Rebase conflicts there are then mechanical.
 
 ## Anti-patterns
 
 - Reading or editing source files before `claim.sh` acquires the branch lock and opens the draft PR.
 - Mutating issue assignees or labels before the branch push succeeds.
-- Rebasing or force-pushing a `claim/**` branch.
+- Using bare `git push -f` instead of `git push --force-with-lease`, or force-pushing someone else's branch.
 - `git checkout -b` in the main checkout instead of `git worktree add`.
 - Setting only the draft PR and skipping the assignee or status label. BMad's board and other people's Sofia look at the issue, not at pull requests.
 - Writing a status or assignee into a repository-store plan to "claim" it. BMad writes nothing at start; the build owns the plan.

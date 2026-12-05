@@ -67,8 +67,10 @@ Open the plan the build wrote. For a ticket it is the `plan` path from `tickets.
 
 ## Step 3 — Publish to the pull request
 
+Keep commits small and incremental on the claim branch while working. If `<base>` has moved ahead and the branch needs to sync before publishing, rebase onto `origin/<base>` and push with `--force-with-lease` (never bare `git push -f`):
+
 ```bash
-# 1. Push the build's commits.
+# 1. Push the build's commits (or after rebasing onto origin/<base>: git push --force-with-lease).
 git push
 
 # 2. Wait for CI on the pushed commit. This waits for the checks to finish
