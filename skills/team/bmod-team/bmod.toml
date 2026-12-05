@@ -1,0 +1,60 @@
+[bmod]
+code = "team"
+version = "0.2.0"
+update_source = "github:Wh04mAI/skills/skills/team"
+skills = [
+  "team-claim",
+  "team-dev",
+  "team-review",
+  "team-merge",
+  "team-monitor",
+  "team-deploy",
+]
+required_skills = [
+  { skill = "bmad", version = "7.1.0", source = "github:bmad-code-org/BMAD-METHOD/skills/core-tools" },
+  { skill = "bmad-build", version = "7.1.0", source = "github:bmad-code-org/BMAD-METHOD/skills/method" },
+  { skill = "bmad-code-review", version = "7.1.0", source = "github:bmad-code-org/BMAD-METHOD/skills/method" },
+]
+recommended_skills = [
+  { skill = "bmad-build-auto", source = "github:bmad-code-org/BMAD-METHOD/skills/method" },
+  { skill = "bmad-agent-po", source = "github:bmad-code-org/BMAD-METHOD/skills/method" },
+  { skill = "bmad-agent-dev", source = "github:bmad-code-org/BMAD-METHOD/skills/method" },
+]
+pre_install_message = ""
+post_install_message = '''
+Team is ready. It covers what a BMad build leaves open: a draft pull request that shows parallel agents a ticket is taken, publishing a finished build to its pull request, a clean merge, and deployment.
+
+Next step: to have a different model family review every build, merge the two entries in the team-review skill's `rules.example.toml` into `_bmad/custom/rules.toml` (the `bmad-customize` skill can do it).
+'''
+tour_highlights = [
+  { skills = ["team-claim", "team-merge"], text = "**Parallel agents on one repo** — a draft pull request marks a ticket as taken from any machine, and a merge that records done and leaves no stray branches or worktrees" },
+  { skills = ["team-review"], text = "**Cross-model review** — one extra review lens that sends the diff to a different model family than the one that wrote it" },
+]
+
+# Asked by `bmad setup`. Skills read the answer as modules.team.base_branch.
+[[bmod.config_questions]]
+key = "base_branch"
+prompt = "Which branch do pull requests merge into (the integration branch work branches are cut from)? Inspect the repository first: the default branch, and whether a `dev` or `develop` branch exists and receives the merges. Propose what you find for the user to confirm."
+default = "main"
+
+# Seeded by `bmad setup` without asking. Change them with `bmad-customize`;
+# the personal ones belong in _bmad/custom/config.user.toml.
+[bmod.config_defaults]
+# team-claim: pull requests one agent may have in flight at once.
+max_in_flight_per_agent = 2
+# team-dev: minutes an agent waits for an answer to a blocked build's question
+# before telling its operator it is still blocked.
+decision_response_minutes = 30
+# team-monitor: seconds between polls.
+monitor_poll_seconds = 60
+# team-monitor: CI checks that must be green before approval, comma-separated.
+# Empty means every check that was not skipped.
+monitor_required_checks = ""
+# GitHub logins whose answers and approvals agents honor, comma-separated.
+# Empty means only the login gh is authenticated as.
+trusted_responders = ""
+# team-review: the model the claude reviewer runs on, and the command of a
+# DeepSeek reviewer (reads the prompt on stdin, writes findings on stdout;
+# empty means none on this host). Personal settings.
+claude_review_model = "opus"
+deepseek_review_cmd = ""

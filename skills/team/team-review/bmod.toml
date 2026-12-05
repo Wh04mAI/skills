@@ -1,0 +1,10 @@
+[skill]
+bmod = "bmod-team"
+source = "github:Wh04mAI/skills/skills/team"
+scripts = ["scripts/run-review.sh", "scripts/select-reviewer.py", "scripts/reviewer-mapping.toml"]
+
+[skill.help]
+phase = "validate"
+when = "Setting up or tuning review by a different model family"
+not_when = "Reviewing a change (bmad-code-review, or the review inside bmad-build)"
+writes = "_bmad/custom/rules.toml lens entries"

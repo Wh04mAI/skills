@@ -1,0 +1,11 @@
+# Skills this module no longer ships. `bmad setup` offers to delete any still installed and moves a renamed
+# skill's `_bmad/custom/` files to the new name. A retired name is never reused.
+renamed = [
+  { from = "bmad-team-claim", to = "team-claim" },
+  { from = "bmad-team-dev", to = "team-dev" },
+  { from = "bmad-team-review", to = "team-review" },
+  { from = "bmad-team-merge", to = "team-merge" },
+  { from = "bmad-team-orchestrate", to = "team-monitor" },
+  { from = "bmad-team-deploy", to = "team-deploy" },
+]
+removed = []

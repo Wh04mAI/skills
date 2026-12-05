@@ -1,0 +1,10 @@
+[skill]
+bmod = "bmod-team"
+source = "github:Wh04mAI/skills/skills/team"
+scripts = ["scripts/monitor.sh"]
+
+[skill.help]
+phase = "anytime"
+when = "Several agents' PRs need watching for questions and approvals"
+not_when = "Picking or dispatching work (bmad-agent-po, bmad-agent-dev)"
+writes = "RESPONSE and APPROVAL comments on PRs"

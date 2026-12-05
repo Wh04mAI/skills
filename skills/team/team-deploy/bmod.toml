@@ -1,0 +1,9 @@
+[skill]
+bmod = "bmod-team"
+source = "github:Wh04mAI/skills/skills/team"
+
+[skill.help]
+phase = "anytime"
+when = "Shipping a merged branch to a k3s environment"
+not_when = "Work not merged yet"
+writes = "kustomize apply and rollout on the target environment"

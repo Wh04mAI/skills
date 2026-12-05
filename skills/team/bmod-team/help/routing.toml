@@ -1,0 +1,54 @@
+[module]
+role = "Pull-request and delivery layer on top of BMad builds: visible claims for parallel agents, publishing a build to its PR, cross-model review lens, merge, deploy."
+not_for = "Planning, building or reviewing a change (method), or choosing what to build next (bmad-agent-po)."
+rules = [
+  "BMad owns tickets, builds, review and status; Team never keeps a second record of them.",
+  "One agent, one worktree; publish the draft PR before touching code.",
+  "A build ends at built; done is recorded at merge, on a person's word.",
+]
+
+[[routes]]
+kind = "entry"
+when = "Starting a ticket or issue in a repo other agents or people also work in"
+recommend = "team-claim"
+why = "Records the start and opens the draft PR others can see."
+topic = "team/marker-protocol"
+
+[[routes]]
+kind = "state"
+when = "A build's plan is built but nothing is pushed"
+recommend = "team-dev"
+why = "Push, wait for CI, post the build result on the PR."
+
+[[routes]]
+kind = "state"
+when = "An unattended build is blocked and the person who can answer is elsewhere"
+recommend = "team-dev"
+alt = ["team-monitor"]
+why = "Puts the question on the PR; the monitor answers or escalates."
+topic = "team/marker-protocol"
+
+[[routes]]
+kind = "state"
+when = "A PR is ready and the operator said to ship"
+recommend = "team-merge"
+why = "Records done, squash-merges, cleans up."
+
+[[routes]]
+kind = "intent"
+when = "A different model should review what this one wrote"
+recommend = "team-review"
+alt = ["bmad-code-review"]
+why = "Installs a cross-model lens into BMad's own review."
+
+[[routes]]
+kind = "intent"
+when = "Watch several agents' PRs for questions and finished work"
+recommend = "team-monitor"
+why = "Polls markers; answers from rules or asks you."
+
+[[routes]]
+kind = "intent"
+when = "Roll a merged branch out to a k3s environment"
+recommend = "team-deploy"
+why = "Kustomize apply and rollout through a jump host."

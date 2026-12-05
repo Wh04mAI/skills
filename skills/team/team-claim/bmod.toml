@@ -1,0 +1,11 @@
+[skill]
+bmod = "bmod-team"
+source = "github:Wh04mAI/skills/skills/team"
+scripts = ["scripts/claim.sh"]
+
+[skill.help]
+phase = "implement"
+when = "Starting a ticket or issue where others work in the same repo"
+not_when = "Solo repo with no concurrent work (bmad-build directly)"
+writes = "worktree, branch, draft PR with CLAIM marker"
+after = ["team-dev"]

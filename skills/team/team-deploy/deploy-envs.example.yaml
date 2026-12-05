@@ -1,0 +1,36 @@
+# Deploy environments for the team-deploy skill.
+#
+# Copy to {project-root}/_bmad/custom/team-deploy-envs.yaml, fill in your
+# values, and commit it. `/team-deploy <env>` looks <env> up under `envs`.
+
+envs:
+  dev:
+    jump_host:    jump.example.com
+    jump_user:    ops
+    remote_repo:  /opt/myapp
+    kubeconfig:   /home/ops/.kube/config
+    overlay:      infra/k8s/overlays/dev
+    namespace:    myapp-dev
+    # Required, and must not be empty: these are restarted after the apply.
+    deployments:
+      - myapp-api
+      - myapp-web
+    smoke_url:    https://dev.myapp.example.com/healthz
+    timeout:      120s
+    notes: |
+      Example: dev does not deploy the reporting CronJob; an empty reports list is normal.
+
+  staging:
+    jump_host:    jump.example.com
+    jump_user:    ops
+    remote_repo:  /opt/myapp
+    kubeconfig:   /home/ops/.kube/config
+    overlay:      infra/k8s/overlays/staging
+    namespace:    myapp-staging
+    deployments:
+      - myapp-api
+      - myapp-web
+    smoke_url:    https://staging.myapp.example.com/healthz
+    timeout:      120s
+    notes: |
+      Staging mirrors production config; treat deploys with care.

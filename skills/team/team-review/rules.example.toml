@@ -1,0 +1,43 @@
+# Cross-model review lens for BMad v7 (Team module).
+#
+# Merge these entries into {project-root}/_bmad/custom/rules.toml (create the
+# file if the project has none) and commit it. BMad's own review step then
+# runs one extra lens: a reviewer from a different model family than the one
+# writing the change. Ask `bmad-customize` to do the merge if you prefer.
+#
+# The first block adds the lens to thorough reviews, the second to quick
+# reviews. Builds review at `quick` by default, so delete the second block if
+# the lens should run only when a thorough review was asked for.
+#
+# `bmad setup team` installs the script the lens runs at
+# {project-root}/_bmad/team/scripts/run-review.sh.
+
+[[rules]]
+id = "team-cross-model-lens"
+match = ["bmad-build", "bmad-build-auto", "bmad-code-review"]
+
+[[rules.workflow.thorough_lenses]]
+id = "cross-model"
+name = "Cross-Model Reviewer"
+instruction = """
+Run this command from the repository root and wait for it to exit. It can take several minutes; never background it.
+
+`bash "{project-root}/_bmad/team/scripts/run-review.sh" <writer> "{diff_file}" "{plan_file}"`
+
+`<writer>` is the model family writing in this session: `claude`, `codex`, `deepseek`, or another short name. The script picks a reviewer from a different family by the paths the diff touches, and prints that reviewer's findings on stdout.
+
+Exit 0: stdout is this lens's findings. Any other exit, or empty stdout: this lens failed. Do not review in its place.
+"""
+
+[[rules.workflow.quick_lenses]]
+id = "cross-model"
+name = "Cross-Model Reviewer"
+instruction = """
+Run this command from the repository root and wait for it to exit. It can take several minutes; never background it.
+
+`bash "{project-root}/_bmad/team/scripts/run-review.sh" <writer> "{diff_file}" "{plan_file}"`
+
+`<writer>` is the model family writing in this session: `claude`, `codex`, `deepseek`, or another short name. The script picks a reviewer from a different family by the paths the diff touches, and prints that reviewer's findings on stdout.
+
+Exit 0: stdout is this lens's findings. Any other exit, or empty stdout: this lens failed. Do not review in its place.
+"""

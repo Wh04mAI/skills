@@ -1,0 +1,10 @@
+[skill]
+bmod = "bmod-team"
+source = "github:Wh04mAI/skills/skills/team"
+
+[skill.help]
+phase = "implement"
+when = "A BMad build finished or blocked and its result must reach the PR"
+not_when = "Planning, implementing or reviewing the change (bmad-build)"
+writes = "pushed branch, build result comment with COMPLETION marker"
+after = ["team-merge"]

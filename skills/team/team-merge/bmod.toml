@@ -1,0 +1,10 @@
+[skill]
+bmod = "bmod-team"
+source = "github:Wh04mAI/skills/skills/team"
+
+[skill.help]
+phase = "implement"
+when = "A ready PR the operator said to ship"
+not_when = "PR still draft, CI red, or a question unanswered"
+writes = "squash-merge; ticket done; worktree and branches removed"
+after = ["team-deploy"]
